@@ -1,0 +1,1492 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YAQOUT PERFUMES | Order Management System</title>
+  
+  <!-- Inline x-cloak rule to guarantee hidden modals on initial load -->
+  <style>
+    [x-cloak] { display: none !important; }
+  </style>
+
+  <!-- Local Offline Bundled Libraries (No External CDN Dependency) -->
+  <script src="/static/js/vendor/tailwindcss.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            noir: '#09090b',
+            cardNoir: '#121215',
+            cardHover: '#1a1a1f',
+            gold: {
+              300: '#f7e7a8',
+              400: '#e6ca65',
+              500: '#d4af37',
+              600: '#b89020',
+              700: '#8c6b0c',
+            },
+            champagne: '#c5a880'
+          },
+          fontFamily: {
+            serif: ['Cinzel', 'Playfair Display', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            arabic: ['Tajawal', 'Cairo', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="/static/js/vendor/lucide.min.js"></script>
+
+  <!-- Custom Luxury Stylesheet -->
+  <link rel="stylesheet" href="/static/css/custom.css">
+
+  <!-- App Controller Script & Alpine Core -->
+  <script defer src="/static/js/app.js"></script>
+  <script defer src="/static/js/vendor/alpine.min.js"></script>
+</head>
+<body x-data="yaqoutApp" class="bg-[#09090b] text-zinc-100 min-h-screen flex flex-col font-sans selection:bg-gold-500 selection:text-black">
+
+  <!-- ==========================================
+       SYSTEM HEADER & BRANDING
+       ========================================== -->
+  <header id="app-header" class="border-b border-zinc-800/80 bg-[#0d0d10]/90 backdrop-blur sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-20">
+        
+        <!-- Brand & Logo -->
+        <div class="flex items-center space-x-4">
+          <div class="h-14 w-14 rounded-lg bg-white p-1 shadow-md shadow-black/50 flex items-center justify-center overflow-hidden border border-zinc-700/60">
+            <img src="/static/img/yaqout_logo.jpg" alt="YAQOUT PERFUMES" class="h-full w-full object-contain">
+          </div>
+          <div>
+            <div class="flex items-center space-x-2">
+              <span class="font-cinzel text-xl sm:text-2xl font-bold tracking-widest text-white gold-gradient-text">YAQOUT PERFUMES</span>
+              <span class="hidden sm:inline-block text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 rounded gold-badge">OMS</span>
+            </div>
+            <p class="text-xs text-zinc-400 tracking-wider">Luxury Order Management System</p>
+          </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav id="app-tabs" class="hidden md:flex items-center space-x-1 p-1 bg-zinc-900/90 rounded-xl border border-zinc-800">
+          <button @click="currentTab = 'dashboard'" 
+                  :class="currentTab === 'dashboard' ? 'bg-gold-500 text-black font-semibold shadow-sm shadow-gold-500/30' : 'text-zinc-400 hover:text-white hover:bg-zinc-800/60'"
+                  class="flex items-center space-x-2 px-4 py-2 rounded-lg text-sm transition-all">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+            <span>Dashboard</span>
+          </button>
+          
+          <button @click="currentTab = 'orders'; loadOrders()" 
+                  :class="currentTab === 'orders' ? 'bg-gold-500 text-black font-semibold shadow-sm shadow-gold-500/30' : 'text-zinc-400 hover:text-white hover:bg-zinc-800/60'"
+                  class="flex items-center space-x-2 px-4 py-2 rounded-lg text-sm transition-all">
+            <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+            <span>Orders</span>
+            <span class="text-xs px-1.5 py-0.2 rounded-full" :class="currentTab === 'orders' ? 'bg-black/20 text-black font-bold' : 'bg-zinc-800 text-zinc-300'" x-text="stats.metrics.total_orders"></span>
+          </button>
+
+          <button @click="currentTab = 'create_order'" 
+                  :class="currentTab === 'create_order' ? 'bg-gold-500 text-black font-semibold shadow-sm shadow-gold-500/30' : 'text-zinc-400 hover:text-white hover:bg-zinc-800/60'"
+                  class="flex items-center space-x-2 px-4 py-2 rounded-lg text-sm transition-all">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>New Order</span>
+            <span class="text-[10px] bg-zinc-800 text-gold-400 px-1.5 py-0.5 rounded font-mono" x-text="'#' + nextOrderIdPreview"></span>
+          </button>
+
+          <button @click="currentTab = 'products'; loadProducts()" 
+                  :class="currentTab === 'products' ? 'bg-gold-500 text-black font-semibold shadow-sm shadow-gold-500/30' : 'text-zinc-400 hover:text-white hover:bg-zinc-800/60'"
+                  class="flex items-center space-x-2 px-4 py-2 rounded-lg text-sm transition-all">
+            <i data-lucide="database" class="w-4 h-4"></i>
+            <span>Products</span>
+          </button>
+        </nav>
+
+        <!-- Right Quick Actions -->
+        <div class="flex items-center space-x-3">
+          <button @click="currentTab = 'create_order'" class="gold-btn flex items-center space-x-2 px-4 py-2 rounded-lg text-sm">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Create Order</span>
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Mobile Tab Bar -->
+      <div class="flex md:hidden border-t border-zinc-800 py-2 space-x-1 overflow-x-auto">
+        <button @click="currentTab = 'dashboard'" :class="currentTab === 'dashboard' ? 'bg-gold-500 text-black font-semibold' : 'text-zinc-400'" class="px-3 py-1.5 rounded-lg text-xs flex items-center space-x-1.5 whitespace-nowrap">
+          <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
+          <span>Dashboard</span>
+        </button>
+        <button @click="currentTab = 'orders'; loadOrders()" :class="currentTab === 'orders' ? 'bg-gold-500 text-black font-semibold' : 'text-zinc-400'" class="px-3 py-1.5 rounded-lg text-xs flex items-center space-x-1.5 whitespace-nowrap">
+          <i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i>
+          <span>Orders (<span x-text="stats.metrics.total_orders"></span>)</span>
+        </button>
+        <button @click="currentTab = 'create_order'" :class="currentTab === 'create_order' ? 'bg-gold-500 text-black font-semibold' : 'text-zinc-400'" class="px-3 py-1.5 rounded-lg text-xs flex items-center space-x-1.5 whitespace-nowrap">
+          <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+          <span>New Order</span>
+        </button>
+        <button @click="currentTab = 'products'; loadProducts()" :class="currentTab === 'products' ? 'bg-gold-500 text-black font-semibold' : 'text-zinc-400'" class="px-3 py-1.5 rounded-lg text-xs flex items-center space-x-1.5 whitespace-nowrap">
+          <i data-lucide="database" class="w-3.5 h-3.5"></i>
+          <span>Products</span>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- ==========================================
+       MAIN CONTENT CONTAINER
+       ========================================== -->
+  <main id="app-main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+    <!-- ==========================================
+         TAB 1: EXECUTIVE DASHBOARD
+         ========================================== -->
+    <div x-show="currentTab === 'dashboard'" x-transition class="space-y-8 animate-fade-in">
+      
+      <!-- Welcome Banner -->
+      <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-zinc-900 via-[#141419] to-zinc-900 border border-zinc-800 p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-2xl">
+        <div class="space-y-2 z-10">
+          <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-gold-500/10 border border-gold-500/20 text-gold-400 text-xs font-semibold">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span>Executive Business Overview</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-cinzel font-bold text-white tracking-wide">
+            Welcome to <span class="gold-gradient-text">YAQOUT PERFUMES</span>
+          </h1>
+          <p class="text-zinc-400 text-sm max-w-xl">
+            Real-time perfume sales, automated deposits, pending deliveries, and customer orders tracking.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 z-10">
+          <button @click="currentTab = 'create_order'" class="gold-btn px-5 py-2.5 rounded-xl text-sm font-semibold flex items-center space-x-2">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>Create New Order</span>
+          </button>
+          <button @click="loadStats(); loadOrders(); showToast('Dashboard refreshed', 'success')" class="px-4 py-2.5 rounded-xl text-sm font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition flex items-center space-x-2">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            <span>Refresh</span>
+          </button>
+        </div>
+
+        <!-- Decorative background glow -->
+        <div class="absolute -right-10 -bottom-10 w-72 h-72 bg-gold-500/5 rounded-full blur-3xl pointer-events-none"></div>
+      </div>
+
+      <!-- Financial Metrics Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        
+        <!-- Total Sales -->
+        <div class="bg-cardNoir p-5 rounded-2xl border border-zinc-800/80 hover:border-gold-500/40 transition shadow-lg space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Total Sales</span>
+            <div class="w-9 h-9 rounded-xl bg-gold-500/10 text-gold-400 flex items-center justify-center border border-gold-500/20">
+              <i data-lucide="banknote" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="text-2xl sm:text-3xl font-bold font-sans text-white" x-text="formatCurrency(stats.metrics.total_sales)"></div>
+          <div class="text-xs text-zinc-500 flex items-center space-x-1.5">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400"></i>
+            <span>From all processed orders</span>
+          </div>
+        </div>
+
+        <!-- Total Deposits -->
+        <div class="bg-cardNoir p-5 rounded-2xl border border-zinc-800/80 hover:border-emerald-500/40 transition shadow-lg space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Total Deposits</span>
+            <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center border border-emerald-500/20">
+              <i data-lucide="wallet" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="text-2xl sm:text-3xl font-bold font-sans text-emerald-400" x-text="formatCurrency(stats.metrics.total_deposits)"></div>
+          <div class="text-xs text-zinc-500 flex items-center space-x-1.5">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i>
+            <span>Collected / Paid amounts</span>
+          </div>
+        </div>
+
+        <!-- Remaining Amount -->
+        <div class="bg-cardNoir p-5 rounded-2xl border border-zinc-800/80 hover:border-amber-500/40 transition shadow-lg space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Remaining Balance</span>
+            <div class="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center border border-amber-500/20">
+              <i data-lucide="credit-card" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="text-2xl sm:text-3xl font-bold font-sans text-amber-400" x-text="formatCurrency(stats.metrics.total_remaining)"></div>
+          <div class="text-xs text-zinc-500 flex items-center space-x-1.5">
+            <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-400"></i>
+            <span>Due on delivery / settlement</span>
+          </div>
+        </div>
+
+        <!-- Total Orders Count -->
+        <div class="bg-cardNoir p-5 rounded-2xl border border-zinc-800/80 hover:border-indigo-500/40 transition shadow-lg space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Total Orders</span>
+            <div class="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center border border-indigo-500/20">
+              <i data-lucide="package" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="text-2xl sm:text-3xl font-bold font-sans text-white" x-text="stats.metrics.total_orders"></div>
+          <div class="text-xs text-zinc-400 flex items-center justify-between">
+            <span>Today: <strong class="text-white" x-text="stats.metrics.today_orders"></strong></span>
+            <span>Pending: <strong class="text-amber-400" x-text="stats.metrics.pending_orders"></strong></span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Order Status Quick Breakdown -->
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        
+        <div class="bg-cardNoir/70 p-4 rounded-xl border border-zinc-800 flex items-center justify-between">
+          <div>
+            <div class="text-xs text-zinc-400">Pending</div>
+            <div class="text-xl font-bold text-amber-400" x-text="stats.metrics.pending_orders"></div>
+          </div>
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-sm shadow-amber-400/50"></span>
+        </div>
+
+        <div class="bg-cardNoir/70 p-4 rounded-xl border border-zinc-800 flex items-center justify-between">
+          <div>
+            <div class="text-xs text-zinc-400">Confirmed</div>
+            <div class="text-xl font-bold text-blue-400" x-text="stats.metrics.confirmed_orders"></div>
+          </div>
+          <span class="w-2.5 h-2.5 rounded-full bg-blue-400 shadow-sm shadow-blue-400/50"></span>
+        </div>
+
+        <div class="bg-cardNoir/70 p-4 rounded-xl border border-zinc-800 flex items-center justify-between">
+          <div>
+            <div class="text-xs text-zinc-400">Out for Delivery</div>
+            <div class="text-xl font-bold text-purple-400" x-text="stats.metrics.out_for_delivery_orders"></div>
+          </div>
+          <span class="w-2.5 h-2.5 rounded-full bg-purple-400 shadow-sm shadow-purple-400/50"></span>
+        </div>
+
+        <div class="bg-cardNoir/70 p-4 rounded-xl border border-zinc-800 flex items-center justify-between">
+          <div>
+            <div class="text-xs text-zinc-400">Delivered</div>
+            <div class="text-xl font-bold text-emerald-400" x-text="stats.metrics.delivered_orders"></div>
+          </div>
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400/50"></span>
+        </div>
+
+        <div class="bg-cardNoir/70 p-4 rounded-xl border border-zinc-800 flex items-center justify-between col-span-2 sm:col-span-1">
+          <div>
+            <div class="text-xs text-zinc-400">Cancelled</div>
+            <div class="text-xl font-bold text-red-400" x-text="stats.metrics.cancelled_orders"></div>
+          </div>
+          <span class="w-2.5 h-2.5 rounded-full bg-red-400 shadow-sm shadow-red-400/50"></span>
+        </div>
+
+      </div>
+
+      <!-- Dashboard Grid: Payment Breakdown & Top Perfumes -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Payment Methods Card -->
+        <div class="bg-cardNoir p-6 rounded-2xl border border-zinc-800 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-cinzel font-bold text-base text-white flex items-center space-x-2">
+              <i data-lucide="credit-card" class="w-4 h-4 text-gold-400"></i>
+              <span>Payment Methods</span>
+            </h3>
+            <span class="text-xs text-zinc-500">Breakdown</span>
+          </div>
+
+          <div class="space-y-3 pt-2">
+            <template x-for="pm in stats.payment_breakdown" :key="pm.payment_method">
+              <div class="p-3.5 rounded-xl bg-zinc-900/80 border border-zinc-800/80 space-y-2">
+                <div class="flex items-center justify-between text-sm">
+                  <span class="font-semibold text-zinc-200" x-text="pm.payment_method"></span>
+                  <span class="text-gold-400 font-medium" x-text="formatCurrency(pm.total_amount)"></span>
+                </div>
+                <div class="flex items-center justify-between text-xs text-zinc-400">
+                  <span x-text="pm.count + ' Orders'"></span>
+                  <span x-text="stats.metrics.total_orders > 0 ? Math.round((pm.count / stats.metrics.total_orders) * 100) + '%' : '0%'"></span>
+                </div>
+                <div class="w-full bg-zinc-800 h-1.5 rounded-full overflow-hidden">
+                  <div class="bg-gold-500 h-full rounded-full" :style="`width: ${stats.metrics.total_orders > 0 ? (pm.count / stats.metrics.total_orders) * 100 : 0}%`"></div>
+                </div>
+              </div>
+            </template>
+            <div x-show="stats.payment_breakdown.length === 0" class="text-sm text-zinc-500 text-center py-4">
+              No payment data available.
+            </div>
+          </div>
+        </div>
+
+        <!-- Top Selling Perfumes -->
+        <div class="bg-cardNoir p-6 rounded-2xl border border-zinc-800 space-y-4 lg:col-span-2">
+          <div class="flex items-center justify-between">
+            <h3 class="font-cinzel font-bold text-base text-white flex items-center space-x-2">
+              <i data-lucide="award" class="w-4 h-4 text-gold-400"></i>
+              <span>Top Selling Perfumes</span>
+            </h3>
+            <button @click="currentTab = 'products'" class="text-xs text-gold-400 hover:underline">Manage Catalog</button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-zinc-300">
+              <thead class="text-xs uppercase bg-zinc-900/60 text-zinc-400 border-b border-zinc-800">
+                <tr>
+                  <th class="py-3 px-4">Perfume Item</th>
+                  <th class="py-3 px-4 text-center">Bottles Sold</th>
+                  <th class="py-3 px-4 text-right">Revenue</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-zinc-800/60">
+                <template x-for="(tp, idx) in stats.top_products" :key="idx">
+                  <tr class="hover:bg-zinc-900/40 transition">
+                    <td class="py-3 px-4 font-medium text-white flex items-center space-x-2">
+                      <span class="w-6 h-6 rounded-full bg-gold-500/10 text-gold-400 font-bold text-xs flex items-center justify-center border border-gold-500/20" x-text="idx + 1"></span>
+                      <span x-text="tp.product_name"></span>
+                    </td>
+                    <td class="py-3 px-4 text-center">
+                      <span class="px-2.5 py-1 rounded-full bg-zinc-800 text-xs font-semibold text-zinc-200" x-text="tp.total_qty + ' units'"></span>
+                    </td>
+                    <td class="py-3 px-4 text-right font-semibold text-gold-400" x-text="formatCurrency(tp.total_revenue)"></td>
+                  </tr>
+                </template>
+                <tr x-show="stats.top_products.length === 0">
+                  <td colspan="3" class="py-6 text-center text-zinc-500 text-sm">No sales recorded yet.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Recent Orders Section -->
+      <div class="bg-cardNoir p-6 rounded-2xl border border-zinc-800 space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="space-y-1">
+            <h3 class="font-cinzel font-bold text-lg text-white flex items-center space-x-2">
+              <i data-lucide="clock" class="w-4 h-4 text-gold-400"></i>
+              <span>Recent Orders</span>
+            </h3>
+            <p class="text-xs text-zinc-400">Latest perfume orders created in the system</p>
+          </div>
+          <button @click="currentTab = 'orders'; loadOrders()" class="text-xs gold-gradient-text hover:underline font-semibold flex items-center space-x-1">
+            <span>View All Orders</span>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm text-zinc-300">
+            <thead class="text-xs uppercase bg-zinc-900/60 text-zinc-400 border-b border-zinc-800">
+              <tr>
+                <th class="py-3 px-4">Order ID</th>
+                <th class="py-3 px-4">Customer Name</th>
+                <th class="py-3 px-4">Items Snapshot</th>
+                <th class="py-3 px-4 text-right">Total</th>
+                <th class="py-3 px-4 text-right">Deposit</th>
+                <th class="py-3 px-4 text-right">Remaining</th>
+                <th class="py-3 px-4">Delivery</th>
+                <th class="py-3 px-4">Payment</th>
+                <th class="py-3 px-4">Status</th>
+                <th class="py-3 px-4 text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-zinc-800/60 font-sans">
+              <template x-for="ord in stats.recent_orders" :key="ord.id">
+                <tr class="hover:bg-zinc-900/50 transition">
+                  <td class="py-3 px-4 font-mono font-bold text-gold-400" x-text="'#' + ord.order_id"></td>
+                  <td class="py-3 px-4 font-medium text-white" x-text="ord.customer_name"></td>
+                  <td class="py-3 px-4 text-xs text-zinc-400">
+                    <span x-text="(ord.items || []).map(i => i.product_name_snapshot + ' (' + i.quantity + ')').join(', ')"></span>
+                  </td>
+                  <td class="py-3 px-4 text-right font-semibold text-white" x-text="formatCurrency(ord.total)"></td>
+                  <td class="py-3 px-4 text-right text-emerald-400" x-text="formatCurrency(ord.deposit)"></td>
+                  <td class="py-3 px-4 text-right text-amber-400 font-medium" x-text="formatCurrency(ord.remaining)"></td>
+                  <td class="py-3 px-4 text-xs text-zinc-300" x-text="formatDisplayDate(ord.delivery_date)"></td>
+                  <td class="py-3 px-4 text-xs">
+                    <span class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700" x-text="ord.payment_method"></span>
+                  </td>
+                  <td class="py-3 px-4 text-xs">
+                    <span class="px-2.5 py-1 rounded-full font-semibold text-xs inline-block" :class="getStatusBadgeClass(ord.status)" x-text="ord.status"></span>
+                  </td>
+                  <td class="py-3 px-4 text-center">
+                    <div class="flex items-center justify-center space-x-1">
+                      <button @click="viewReceipt(ord.order_id)" title="View Receipt" class="p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-400 hover:text-gold-400 transition">
+                        <i data-lucide="receipt" class="w-4 h-4"></i>
+                      </button>
+                      <button @click="openEditOrderModal(ord.order_id)" title="Edit Order" class="p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-400 hover:text-white transition">
+                        <i data-lucide="edit-3" class="w-4 h-4"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </template>
+              <tr x-show="stats.recent_orders.length === 0">
+                <td colspan="10" class="py-8 text-center text-zinc-500">No recent orders. Click "Create New Order" to start.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+
+    <!-- ==========================================
+         TAB 2: CREATE NEW ORDER (ORDER BUILDER)
+         ========================================== -->
+    <div x-show="currentTab === 'create_order'" x-transition class="space-y-6 animate-fade-in">
+      
+      <!-- Builder Top Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-cardNoir p-6 rounded-2xl border border-zinc-800">
+        <div class="space-y-1">
+          <div class="flex items-center space-x-3">
+            <h1 class="font-cinzel text-2xl font-bold text-white tracking-wide">Create New Order</h1>
+            <span class="px-3 py-1 rounded-full bg-gold-500/10 border border-gold-500/30 text-gold-400 font-mono font-bold text-sm">
+              Auto ID: #<span x-text="nextOrderIdPreview"></span>
+            </span>
+          </div>
+          <p class="text-xs text-zinc-400">Add customer details, select perfumes from connected catalog, and set deposit.</p>
+        </div>
+
+        <div class="flex items-center space-x-2">
+          <button @click="resetNewOrderForm()" class="px-4 py-2 rounded-xl text-xs font-medium text-zinc-400 hover:text-white hover:bg-zinc-800 border border-zinc-800 transition">
+            Reset Form
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left Column: Customer & Delivery Details (5 cols) -->
+        <div class="lg:col-span-5 space-y-6">
+          
+          <div class="bg-cardNoir p-6 rounded-2xl border border-zinc-800 space-y-5">
+            <h3 class="font-cinzel font-bold text-base text-white flex items-center space-x-2 pb-2 border-b border-zinc-800">
+              <i data-lucide="user" class="w-4 h-4 text-gold-400"></i>
+              <span>Customer Information</span>
+            </h3>
+
+            <!-- Customer Name (Required) -->
+            <div class="space-y-1.5">
+              <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider">
+                Customer Name <span class="text-red-400">*</span>
+              </label>
+              <input type="text" 
+                     x-model="newOrder.customer_name" 
+                     placeholder="e.g. Ahmed Mohamed / أحمد محمد" 
+                     class="w-full px-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-white placeholder-zinc-500 focus:outline-none focus:border-gold-500 transition text-sm">
+              <p class="text-[11px] text-zinc-500">Full English and Arabic (Unicode) name support.</p>
+            </div>
+
+            <!-- Customer Phone (Optional) -->
+            <div class="space-y-1.5">
+              <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider">
+                Phone Number
+              </label>
+              <input type="tel" 
+                     x-model="newOrder.customer_phone" 
+                     placeholder="e.g. +20 100 123 4567" 
+                     class="w-full px-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-white placeholder-zinc-500 focus:outline-none focus:border-gold-500 transition text-sm">
+            </div>
+
+            <!-- Delivery Address (Optional) -->
+            <div class="space-y-1.5">
+              <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider">
+                Delivery Address
+              </label>
+              <textarea x-model="newOrder.delivery_address" 
+                        rows="2" 
+                        placeholder="Street, Building, Apartment, City, Governorate..." 
+                        class="w-full px-4 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-white placeholder-zinc-500 focus:outline-none focus:border-gold-500 transition text-sm"></textarea>
+            </div>
+
+            <!-- Delivery Date Picker (Required) -->
+            <div class="space-y-2 pt-2 border-t border-zinc-800">
+              <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider">
+                Expected Delivery Date <span class="text-red-400">*</span>
+              </label>
+              <input type="date" 
+                     x-model="newOrder.delivery_date" 
+                     class="w-full px-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-white focus:outline-none focus:border-gold-500 transition text-sm">
+              
+              <!-- Quick Date Presets -->
+              <div class="flex items-center space-x-1.5 pt-1">
+                <span class="text-[11px] text-zinc-500">Quick:</span>
+                <button type="button" @click="setQuickDeliveryDate(0)" class="px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-[11px] text-zinc-300">Today</button>
+                <button type="button" @click="setQuickDeliveryDate(1)" class="px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-[11px] text-gold-400 font-semibold">Tomorrow</button>
+                <button type="button" @click="setQuickDeliveryDate(3)" class="px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-[11px] text-zinc-300">+3 Days</button>
+                <button type="button" @click="setQuickDeliveryDate(7)" class="px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-[11px] text-zinc-300">+1 Week</button>
+              </div>
+            </div>
+
+            <!-- Payment Method (Strict 3 Options) -->
+            <div class="space-y-1.5">
+              <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider">
+                Payment Method <span class="text-red-400">*</span>
+              </label>
+              <select x-model="newOrder.payment_method" 
+                      class="w-full px-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-white focus:outline-none focus:border-gold-500 transition text-sm">
+                <option value="Cash on Delivery">Cash on Delivery</option>
+                <option value="Instapay">Instapay</option>
+                <option value="Vodafone Cash">Vodafone Cash</option>
+              </select>
+            </div>
+
+            <!-- Initial Status -->
+            <div class="space-y-1.5">
+              <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider">
+                Order Status
+              </label>
+              <select x-model="newOrder.status" 
+                      class="w-full px-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-white focus:outline-none focus:border-gold-500 transition text-sm">
+                <option value="Pending">Pending</option>
+                <option value="Confirmed">Confirmed</option>
+                <option value="Out for Delivery">Out for Delivery</option>
+                <option value="Delivered">Delivered</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+            </div>
+
+            <!-- Internal Order Notes -->
+            <div class="space-y-1.5">
+              <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider">
+                Notes / Gift Instructions
+              </label>
+              <input type="text" 
+                     x-model="newOrder.notes" 
+                     placeholder="e.g. Include luxury gift bag and tester" 
+                     class="w-full px-4 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-white placeholder-zinc-500 focus:outline-none focus:border-gold-500 transition text-sm">
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- Right Column: Product Selector, Order Items Table & Calculations (7 cols) -->
+        <div class="lg:col-span-7 space-y-6">
+          
+          <!-- Product Selector Bar -->
+          <div class="bg-cardNoir p-6 rounded-2xl border border-zinc-800 space-y-4">
+            <h3 class="font-cinzel font-bold text-base text-white flex items-center justify-between pb-2 border-b border-zinc-800">
+              <span class="flex items-center space-x-2">
+                <i data-lucide="sparkles" class="w-4 h-4 text-gold-400"></i>
+                <span>Add Perfume From Connected Database</span>
+              </span>
+              <span class="text-xs text-zinc-400 font-sans font-normal" x-text="products.length + ' products in catalog'"></span>
+            </h3>
+
+            <div class="flex flex-col sm:flex-row items-center gap-3">
+              <div class="flex-1 w-full">
+                <select x-model="selectedProductId" 
+                        class="w-full px-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-white focus:outline-none focus:border-gold-500 transition text-sm">
+                  <option value="">-- Choose Perfume from Catalog --</option>
+                  <template x-for="p in products" :key="p.id">
+                    <option :value="p.id" x-text="`${p.product_name} — ${formatCurrency(p.price)} (Stock: ${p.stock})`"></option>
+                  </template>
+                </select>
+              </div>
+
+              <div class="flex items-center space-x-2 w-full sm:w-auto">
+                <div class="flex items-center bg-zinc-900 rounded-xl border border-zinc-700 px-2 py-1">
+                  <span class="text-xs text-zinc-400 mr-2">Qty:</span>
+                  <input type="number" 
+                         min="1" 
+                         x-model.number="selectedProductQty" 
+                         class="w-14 bg-transparent text-center font-bold text-white focus:outline-none text-sm">
+                </div>
+
+                <button type="button" 
+                        @click="addProductToNewOrder()" 
+                        :disabled="!selectedProductId"
+                        :class="selectedProductId ? 'gold-btn' : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'"
+                        class="px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center space-x-1.5 transition whitespace-nowrap">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  <span>Add Item</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Quick Add Chips -->
+            <div class="space-y-1.5 pt-2">
+              <span class="text-[11px] uppercase tracking-wider font-semibold text-zinc-500">Popular Quick Add:</span>
+              <div class="flex flex-wrap gap-2">
+                <template x-for="p in products.slice(0, 5)" :key="p.id">
+                  <button type="button" 
+                          @click="quickAddProduct(p)" 
+                          class="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-300 hover:text-gold-400 transition flex items-center space-x-1.5">
+                    <span x-text="p.image || '✨'"></span>
+                    <span x-text="p.product_name.split('|')[0].trim()"></span>
+                    <span class="text-gold-400 font-semibold" x-text="formatCurrency(p.price)"></span>
+                  </button>
+                </template>
+              </div>
+            </div>
+          </div>
+
+          <!-- Order Items Table -->
+          <div class="bg-cardNoir p-6 rounded-2xl border border-zinc-800 space-y-4">
+            <div class="flex items-center justify-between pb-2 border-b border-zinc-800">
+              <h3 class="font-cinzel font-bold text-base text-white flex items-center space-x-2">
+                <i data-lucide="list" class="w-4 h-4 text-gold-400"></i>
+                <span>Order Items Table</span>
+              </h3>
+              <span class="text-xs text-zinc-400" x-text="newOrder.items.length + ' item(s)'"></span>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm text-zinc-300">
+                <thead class="text-xs uppercase bg-zinc-900/60 text-zinc-400 border-b border-zinc-800">
+                  <tr>
+                    <th class="py-2.5 px-3">Item</th>
+                    <th class="py-2.5 px-3 text-right">Unit Price</th>
+                    <th class="py-2.5 px-3 text-center">Quantity</th>
+                    <th class="py-2.5 px-3 text-right">Subtotal</th>
+                    <th class="py-2.5 px-3 text-center">Action</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-800/60 font-sans">
+                  <template x-for="(item, idx) in newOrder.items" :key="idx">
+                    <tr class="hover:bg-zinc-900/30 transition">
+                      <td class="py-3 px-3 font-medium text-white" x-text="item.product_name_snapshot"></td>
+                      <td class="py-3 px-3 text-right text-zinc-300 font-mono" x-text="formatCurrency(item.unit_price_snapshot)"></td>
+                      <td class="py-3 px-3 text-center">
+                        <div class="inline-flex items-center bg-zinc-900 border border-zinc-700 rounded-lg overflow-hidden">
+                          <button type="button" @click="updateItemQty(idx, -1)" class="px-2 py-1 hover:bg-zinc-800 text-zinc-400 hover:text-white transition">−</button>
+                          <input type="number" min="1" x-model.number="item.quantity" @input="onItemQtyInput(idx)" class="w-10 bg-transparent text-center text-xs font-bold text-white focus:outline-none">
+                          <button type="button" @click="updateItemQty(idx, 1)" class="px-2 py-1 hover:bg-zinc-800 text-zinc-400 hover:text-white transition">+</button>
+                        </div>
+                      </td>
+                      <td class="py-3 px-3 text-right font-bold text-gold-400 font-mono" x-text="formatCurrency(item.subtotal)"></td>
+                      <td class="py-3 px-3 text-center">
+                        <button type="button" @click="removeItem(idx)" class="p-1 rounded hover:bg-red-500/20 text-zinc-500 hover:text-red-400 transition" title="Remove item">
+                          <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                      </td>
+                    </tr>
+                  </template>
+                  <tr x-show="newOrder.items.length === 0">
+                    <td colspan="5" class="py-8 text-center text-zinc-500 text-sm">
+                      <i data-lucide="shopping-cart" class="w-8 h-8 mx-auto mb-2 opacity-30"></i>
+                      No perfumes added yet. Select a product above to add.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Automatic Financial Calculation Card -->
+            <div class="bg-zinc-900/90 rounded-xl p-5 border border-zinc-800 space-y-4">
+              
+              <!-- Total -->
+              <div class="flex items-center justify-between text-base">
+                <span class="font-semibold text-zinc-300">Order Total:</span>
+                <span class="font-mono text-2xl font-bold text-white" x-text="formatCurrency(newOrderTotal)"></span>
+              </div>
+
+              <!-- Deposit Field -->
+              <div class="space-y-2 pt-3 border-t border-zinc-800">
+                <div class="flex items-center justify-between">
+                  <label class="text-xs font-semibold text-zinc-300 uppercase tracking-wider">
+                    Deposit / Paid Amount (EGP):
+                  </label>
+                  <div class="flex items-center space-x-1">
+                    <button type="button" @click="setQuickDeposit('0%')" class="px-2 py-0.5 rounded bg-zinc-800 text-[11px] text-zinc-300 hover:text-white">0%</button>
+                    <button type="button" @click="setQuickDeposit('50%')" class="px-2 py-0.5 rounded bg-zinc-800 text-[11px] text-gold-400 hover:text-white">50%</button>
+                    <button type="button" @click="setQuickDeposit('100%')" class="px-2 py-0.5 rounded bg-zinc-800 text-[11px] text-emerald-400 hover:text-white">Full</button>
+                  </div>
+                </div>
+
+                <div class="relative">
+                  <input type="number" 
+                         min="0" 
+                         :max="newOrderTotal"
+                         x-model.number="newOrder.deposit" 
+                         @input="validateDeposit('newOrder')"
+                         placeholder="0" 
+                         class="w-full px-4 py-2.5 rounded-xl bg-zinc-950 border border-zinc-700 text-emerald-400 font-mono font-bold text-lg focus:outline-none focus:border-gold-500 transition">
+                  <span class="absolute right-4 top-3 text-xs text-zinc-500 font-bold">EGP</span>
+                </div>
+              </div>
+
+              <!-- Remaining Amount (Auto-calculated) -->
+              <div class="flex items-center justify-between pt-3 border-t border-zinc-800">
+                <div>
+                  <span class="text-sm font-semibold text-zinc-300 block">Remaining Due on Delivery:</span>
+                  <span class="text-[11px] text-zinc-500">Formula: Total - Deposit</span>
+                </div>
+                <span class="font-mono text-2xl font-bold text-amber-400" x-text="formatCurrency(newOrderRemaining)"></span>
+              </div>
+
+            </div>
+
+            <!-- Submit Order Action Button -->
+            <div class="pt-2">
+              <button type="button" 
+                      @click="submitOrder()" 
+                      :disabled="loading || newOrder.items.length === 0 || !newOrder.customer_name"
+                      :class="(newOrder.items.length > 0 && newOrder.customer_name) ? 'gold-btn' : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'"
+                      class="w-full py-3.5 rounded-xl font-bold text-base flex items-center justify-center space-x-2 transition shadow-xl">
+                <i data-lucide="check-circle" class="w-5 h-5"></i>
+                <span x-text="loading ? 'Creating Order...' : `Create Order #${nextOrderIdPreview}`"></span>
+              </button>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <!-- ==========================================
+         TAB 3: ORDERS MANAGEMENT
+         ========================================== -->
+    <div x-show="currentTab === 'orders'" x-transition class="space-y-6 animate-fade-in">
+      
+      <!-- Orders Header & Filter Bar -->
+      <div class="bg-cardNoir p-6 rounded-2xl border border-zinc-800 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 class="font-cinzel text-2xl font-bold text-white tracking-wide">Orders Management</h1>
+            <p class="text-xs text-zinc-400">Search, filter, view details, edit, duplicate, or print luxury perfume orders.</p>
+          </div>
+
+          <button @click="currentTab = 'create_order'" class="gold-btn px-4 py-2 rounded-xl text-xs font-semibold flex items-center space-x-2 self-start sm:self-auto">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>New Order</span>
+          </button>
+        </div>
+
+        <!-- Filter Controls Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2">
+          
+          <!-- Search input -->
+          <div class="lg:col-span-2 relative">
+            <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-3 text-zinc-500"></i>
+            <input type="text" 
+                   x-model="orderFilters.search" 
+                   @input.debounce.300ms="loadOrders()"
+                   placeholder="Search Order ID, Customer (English/العربية)..." 
+                   class="w-full pl-10 pr-4 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-white placeholder-zinc-500 text-xs focus:outline-none focus:border-gold-500 transition">
+          </div>
+
+          <!-- Status filter -->
+          <div>
+            <select x-model="orderFilters.status" 
+                    @change="loadOrders()" 
+                    class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-white text-xs focus:outline-none focus:border-gold-500 transition">
+              <option value="All">All Statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="Confirmed">Confirmed</option>
+              <option value="Out for Delivery">Out for Delivery</option>
+              <option value="Delivered">Delivered</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
+
+          <!-- Payment Method filter -->
+          <div>
+            <select x-model="orderFilters.payment_method" 
+                    @change="loadOrders()" 
+                    class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-white text-xs focus:outline-none focus:border-gold-500 transition">
+              <option value="All">All Payments</option>
+              <option value="Cash on Delivery">Cash on Delivery</option>
+              <option value="Instapay">Instapay</option>
+              <option value="Vodafone Cash">Vodafone Cash</option>
+            </select>
+          </div>
+
+          <!-- Sort filter -->
+          <div>
+            <select x-model="orderFilters.sort_by" 
+                    @change="loadOrders()" 
+                    class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-white text-xs focus:outline-none focus:border-gold-500 transition">
+              <option value="newest">Newest First</option>
+              <option value="oldest">Oldest First</option>
+              <option value="delivery_date_asc">Delivery Date (Earliest)</option>
+              <option value="delivery_date_desc">Delivery Date (Latest)</option>
+              <option value="total_desc">Highest Total</option>
+              <option value="remaining_desc">Highest Remaining</option>
+            </select>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Orders Data Table -->
+      <div class="bg-cardNoir rounded-2xl border border-zinc-800 overflow-hidden shadow-xl">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm text-zinc-300">
+            <thead class="text-xs uppercase bg-zinc-900/80 text-zinc-400 border-b border-zinc-800">
+              <tr>
+                <th class="py-3.5 px-4 font-semibold">Order ID</th>
+                <th class="py-3.5 px-4 font-semibold">Customer Name</th>
+                <th class="py-3.5 px-4 font-semibold">Perfumes Item Snapshot</th>
+                <th class="py-3.5 px-4 text-right font-semibold">Total</th>
+                <th class="py-3.5 px-4 text-right font-semibold">Deposit</th>
+                <th class="py-3.5 px-4 text-right font-semibold">Remaining</th>
+                <th class="py-3.5 px-4 font-semibold">Delivery Date</th>
+                <th class="py-3.5 px-4 font-semibold">Payment</th>
+                <th class="py-3.5 px-4 font-semibold">Status</th>
+                <th class="py-3.5 px-4 text-center font-semibold">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-zinc-800/60 font-sans">
+              <template x-for="ord in orders" :key="ord.id">
+                <tr class="hover:bg-zinc-900/50 transition">
+                  <!-- Order ID -->
+                  <td class="py-3.5 px-4 font-mono font-bold text-gold-400" x-text="'#' + ord.order_id"></td>
+                  
+                  <!-- Customer Name -->
+                  <td class="py-3.5 px-4">
+                    <div class="font-medium text-white" x-text="ord.customer_name"></div>
+                    <div class="text-[11px] text-zinc-500" x-text="ord.customer_phone || 'No phone'"></div>
+                  </td>
+
+                  <!-- Items Snapshot -->
+                  <td class="py-3.5 px-4 text-xs text-zinc-300 max-w-xs">
+                    <div class="space-y-0.5">
+                      <template x-for="(item, iidx) in ord.items" :key="iidx">
+                        <div class="truncate">
+                          <span class="text-white font-medium" x-text="item.product_name_snapshot"></span>
+                          <span class="text-zinc-500 font-mono" x-text="` × ${item.quantity} (${formatCurrency(item.subtotal)})`"></span>
+                        </div>
+                      </template>
+                    </div>
+                  </td>
+
+                  <!-- Total -->
+                  <td class="py-3.5 px-4 text-right font-mono font-bold text-white" x-text="formatCurrency(ord.total)"></td>
+
+                  <!-- Deposit -->
+                  <td class="py-3.5 px-4 text-right font-mono text-emerald-400" x-text="formatCurrency(ord.deposit)"></td>
+
+                  <!-- Remaining -->
+                  <td class="py-3.5 px-4 text-right font-mono text-amber-400 font-bold" x-text="formatCurrency(ord.remaining)"></td>
+
+                  <!-- Delivery Date -->
+                  <td class="py-3.5 px-4 text-xs text-zinc-300 whitespace-nowrap" x-text="formatDisplayDate(ord.delivery_date)"></td>
+
+                  <!-- Payment Method -->
+                  <td class="py-3.5 px-4 text-xs">
+                    <span class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700 whitespace-nowrap" x-text="ord.payment_method"></span>
+                  </td>
+
+                  <!-- Status with Quick Switcher -->
+                  <td class="py-3.5 px-4 text-xs">
+                    <select :value="ord.status" 
+                            @change="quickUpdateStatus(ord.order_id, $event.target.value)" 
+                            class="px-2.5 py-1 rounded-full text-xs font-semibold bg-zinc-900 border border-zinc-700 focus:outline-none cursor-pointer"
+                            :class="getStatusBadgeClass(ord.status)">
+                      <option value="Pending">Pending</option>
+                      <option value="Confirmed">Confirmed</option>
+                      <option value="Out for Delivery">Out for Delivery</option>
+                      <option value="Delivered">Delivered</option>
+                      <option value="Cancelled">Cancelled</option>
+                    </select>
+                  </td>
+
+                  <!-- Actions -->
+                  <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                    <div class="flex items-center justify-center space-x-1.5">
+                      <!-- View / Print Receipt -->
+                      <button @click="viewReceipt(ord.order_id)" title="View Luxury Receipt / Invoice" class="p-1.5 rounded-lg bg-zinc-800 hover:bg-gold-500 hover:text-black text-gold-400 transition">
+                        <i data-lucide="receipt" class="w-4 h-4"></i>
+                      </button>
+
+                      <!-- Edit Order -->
+                      <button @click="openEditOrderModal(ord.order_id)" title="Edit Order" class="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white transition">
+                        <i data-lucide="edit-3" class="w-4 h-4"></i>
+                      </button>
+
+                      <!-- Duplicate Order -->
+                      <button @click="duplicateOrder(ord.order_id)" title="Duplicate Order" class="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-indigo-400 transition">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                      </button>
+
+                      <!-- Delete Order -->
+                      <button @click="promptDeleteOrder(ord)" title="Delete Order" class="p-1.5 rounded-lg bg-zinc-800 hover:bg-red-500/20 text-zinc-400 hover:text-red-400 transition">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </template>
+              <tr x-show="orders.length === 0 && !loading">
+                <td colspan="10" class="py-12 text-center text-zinc-500">
+                  <i data-lucide="inbox" class="w-8 h-8 mx-auto mb-2 opacity-30"></i>
+                  No orders found matching your filters.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Orders Table Footer -->
+        <div class="p-4 bg-zinc-900/60 border-t border-zinc-800 flex items-center justify-between text-xs text-zinc-400">
+          <span>Showing <strong class="text-white" x-text="orders.length"></strong> orders</span>
+          <span class="text-[11px] text-zinc-500">Sorted by: <span x-text="orderFilters.sort_by"></span></span>
+        </div>
+      </div>
+
+    </div>
+
+
+    <!-- ==========================================
+         TAB 4: PRODUCTS DATABASE / CATALOG
+         ========================================== -->
+    <div x-show="currentTab === 'products'" x-transition class="space-y-6 animate-fade-in">
+      
+      <!-- Products Header -->
+      <div class="bg-cardNoir p-6 rounded-2xl border border-zinc-800 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 class="font-cinzel text-2xl font-bold text-white tracking-wide">Connected Product Database</h1>
+            <p class="text-xs text-zinc-400">Manage perfume catalog, prices (EGP), categories, stock, and sync/export options.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="px-3 py-2 rounded-xl text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition cursor-pointer flex items-center space-x-1.5">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              <span>Import JSON</span>
+              <input type="file" accept=".json" @change="importProductCatalog($event)" class="hidden">
+            </label>
+
+            <button @click="exportProductCatalog()" class="px-3 py-2 rounded-xl text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition flex items-center space-x-1.5">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Export JSON</span>
+            </button>
+
+            <button @click="openAddProductModal()" class="gold-btn px-4 py-2 rounded-xl text-xs font-semibold flex items-center space-x-1.5">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Add Perfume</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter / Search -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+          <div class="sm:col-span-2 relative">
+            <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-3 text-zinc-500"></i>
+            <input type="text" 
+                   x-model="productFilters.search" 
+                   @input.debounce.300ms="loadProducts()"
+                   placeholder="Search perfume name or notes..." 
+                   class="w-full pl-10 pr-4 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-white placeholder-zinc-500 text-xs focus:outline-none focus:border-gold-500 transition">
+          </div>
+
+          <div>
+            <select x-model="productFilters.category" 
+                    @change="loadProducts()" 
+                    class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-white text-xs focus:outline-none focus:border-gold-500 transition">
+              <option value="All">All Categories</option>
+              <option value="Floral">Floral</option>
+              <option value="Oriental & Woody">Oriental & Woody</option>
+              <option value="Amber & Warm">Amber & Warm</option>
+              <option value="Floral Musk">Floral Musk</option>
+              <option value="Luxury Floral">Luxury Floral</option>
+              <option value="Fresh Floral">Fresh Floral</option>
+              <option value="Leathery Warm">Leathery Warm</option>
+              <option value="Pure Musk">Pure Musk</option>
+              <option value="Woody">Woody</option>
+              <option value="Gourmand">Gourmand</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Products Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <template x-for="p in products" :key="p.id">
+          <div class="bg-cardNoir p-5 rounded-2xl border border-zinc-800 hover:border-gold-500/40 transition shadow-lg flex flex-col justify-between space-y-4">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-2xl" x-text="p.image || '✨'"></span>
+                <span class="px-2.5 py-0.5 rounded-full bg-zinc-800 text-[11px] font-medium text-zinc-300 border border-zinc-700" x-text="p.category || 'Perfume'"></span>
+              </div>
+              <div>
+                <h4 class="font-bold text-white text-base" x-text="p.product_name"></h4>
+                <div class="text-xs text-zinc-500 mt-0.5">Product ID: #<span x-text="p.id"></span></div>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-zinc-800/80 flex items-center justify-between">
+              <div>
+                <div class="text-xs text-zinc-400">Unit Price</div>
+                <div class="text-lg font-mono font-bold text-gold-400" x-text="formatCurrency(p.price)"></div>
+              </div>
+
+              <div>
+                <div class="text-xs text-zinc-400">In Stock</div>
+                <div class="text-sm font-semibold text-zinc-200" x-text="p.stock + ' units'"></div>
+              </div>
+
+              <div class="flex items-center space-x-1">
+                <button @click="openEditProductModal(p)" class="p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white transition" title="Edit Perfume">
+                  <i data-lucide="edit-2" class="w-3.5 h-3.5"></i>
+                </button>
+                <button @click="deleteProduct(p)" class="p-2 rounded-lg bg-zinc-800 hover:bg-red-500/20 text-zinc-400 hover:text-red-400 transition" title="Delete Perfume">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </template>
+      </div>
+
+    </div>
+
+  </main>
+
+
+  <!-- ==========================================
+       MODAL 1: LUXURY PRINTABLE RECEIPT / INVOICE
+       (SPECIFICATION SECTION 10 & 18)
+       ========================================== -->
+  <div x-cloak
+       x-show="isReceiptModalOpen" 
+       style="display: none;"
+       x-transition.opacity 
+       class="fixed inset-0 z-50 overflow-y-auto modal-backdrop flex items-center justify-center p-4">
+    
+    <div @click.away="isReceiptModalOpen = false" 
+         class="bg-[#0f0f12] text-zinc-100 rounded-3xl border border-gold-500/40 shadow-2xl max-w-2xl w-full p-6 sm:p-8 space-y-6 relative animate-fade-in">
+      
+      <!-- Top Modal Actions Bar (hidden on print) -->
+      <div class="flex items-center justify-between border-b border-zinc-800 pb-4 no-print">
+        <div class="flex items-center space-x-2">
+          <div class="w-8 h-8 rounded-lg bg-gold-500/10 text-gold-400 flex items-center justify-center">
+            <i data-lucide="receipt" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="font-cinzel font-bold text-white text-base">Order Invoice & Receipt</h3>
+            <p class="text-[11px] text-zinc-400">Section 10 & 18 Luxury Document Format</p>
+          </div>
+        </div>
+
+        <div class="flex items-center space-x-2">
+          <button @click="copyReceiptText()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition flex items-center space-x-1.5" title="Copy text for WhatsApp/SMS">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span>Copy Text</span>
+          </button>
+
+          <button @click="printReceipt()" class="gold-btn px-4 py-1.5 rounded-xl text-xs font-semibold flex items-center space-x-1.5 shadow-md">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            <span>Print / Save PDF</span>
+          </button>
+
+          <button @click="isReceiptModalOpen = false" class="p-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- PRINTABLE RECEIPT CARD -->
+      <div id="printable-receipt-card" class="bg-white text-black p-8 rounded-2xl shadow-inner space-y-6 font-sans border border-zinc-200 print-bg-light">
+        
+        <!-- Receipt Header with Official Logo -->
+        <div class="text-center space-y-2 pb-4 border-b border-zinc-300">
+          <div class="w-24 h-24 mx-auto flex items-center justify-center">
+            <img src="/static/img/yaqout_logo.jpg" alt="YAQOUT PERFUMES" class="max-h-full max-w-full object-contain">
+          </div>
+          <h2 class="font-cinzel text-xl font-bold tracking-widest text-black uppercase">YAQOUT PERFUMES</h2>
+          <p class="text-xs text-zinc-500 uppercase tracking-widest font-semibold">Official Order Receipt & Invoice</p>
+        </div>
+
+        <template x-if="receiptData && receiptData.order">
+          <div class="space-y-5 text-sm">
+            
+            <!-- Order ID & Date -->
+            <div class="flex items-center justify-between border-b border-zinc-200 pb-3">
+              <div>
+                <span class="text-xs text-zinc-500 block uppercase font-semibold">Order ID</span>
+                <span class="font-mono text-lg font-bold text-black" x-text="receiptData.order.order_id"></span>
+              </div>
+              <div class="text-right">
+                <span class="text-xs text-zinc-500 block uppercase font-semibold">Order Status</span>
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-zinc-100 text-black border border-zinc-300" x-text="receiptData.order.status"></span>
+              </div>
+            </div>
+
+            <!-- Customer Details -->
+            <div class="grid grid-cols-2 gap-4 border-b border-zinc-200 pb-3">
+              <div>
+                <span class="text-xs text-zinc-500 block uppercase font-semibold">Customer Name</span>
+                <span class="font-bold text-black text-base" x-text="receiptData.order.customer_name"></span>
+              </div>
+              <div class="text-right" x-show="receiptData.order.customer_phone">
+                <span class="text-xs text-zinc-500 block uppercase font-semibold">Phone</span>
+                <span class="text-black font-medium" x-text="receiptData.order.customer_phone"></span>
+              </div>
+              <div class="col-span-2" x-show="receiptData.order.delivery_address">
+                <span class="text-xs text-zinc-500 block uppercase font-semibold">Address</span>
+                <span class="text-zinc-800 text-xs" x-text="receiptData.order.delivery_address"></span>
+              </div>
+            </div>
+
+            <!-- Items Table -->
+            <div class="space-y-2">
+              <span class="text-xs text-zinc-500 block uppercase font-semibold">Items</span>
+              <table class="w-full text-left text-xs border border-zinc-200 rounded overflow-hidden">
+                <thead class="bg-zinc-100 text-zinc-700 font-bold uppercase border-b border-zinc-200">
+                  <tr>
+                    <th class="py-2 px-3">Perfume Item</th>
+                    <th class="py-2 px-3 text-right">Unit Price</th>
+                    <th class="py-2 px-3 text-center">Qty</th>
+                    <th class="py-2 px-3 text-right">Subtotal</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-200">
+                  <template x-for="(itm, i) in receiptData.order.items" :key="i">
+                    <tr>
+                      <td class="py-2.5 px-3 font-semibold text-black" x-text="itm.product_name_snapshot"></td>
+                      <td class="py-2.5 px-3 text-right text-zinc-600 font-mono" x-text="formatCurrency(itm.unit_price_snapshot)"></td>
+                      <td class="py-2.5 px-3 text-center font-bold text-black" x-text="itm.quantity"></td>
+                      <td class="py-2.5 px-3 text-right font-bold text-black font-mono" x-text="formatCurrency(itm.subtotal)"></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Financial Summary Box -->
+            <div class="bg-zinc-50 p-4 rounded-xl border border-zinc-200 space-y-2 font-mono">
+              <div class="flex items-center justify-between text-sm">
+                <span class="font-sans font-semibold text-zinc-700">Total:</span>
+                <span class="font-bold text-black text-base" x-text="formatCurrency(receiptData.order.total)"></span>
+              </div>
+              <div class="flex items-center justify-between text-sm text-emerald-700">
+                <span class="font-sans font-semibold">Deposit:</span>
+                <span class="font-bold" x-text="formatCurrency(receiptData.order.deposit)"></span>
+              </div>
+              <div class="flex items-center justify-between text-base font-bold text-black pt-2 border-t border-zinc-300">
+                <span class="font-sans">Remaining:</span>
+                <span class="text-amber-800 text-lg" x-text="formatCurrency(receiptData.order.remaining)"></span>
+              </div>
+            </div>
+
+            <!-- Delivery & Payment Info -->
+            <div class="grid grid-cols-2 gap-4 text-xs pt-1">
+              <div>
+                <span class="text-zinc-500 block uppercase font-semibold">Delivered:</span>
+                <span class="font-bold text-black" x-text="receiptData.formatted_date"></span>
+              </div>
+              <div class="text-right">
+                <span class="text-zinc-500 block uppercase font-semibold">Payment Method:</span>
+                <span class="font-bold text-black" x-text="receiptData.order.payment_method"></span>
+              </div>
+            </div>
+
+            <!-- Footer Message -->
+            <div class="text-center text-[11px] text-zinc-500 pt-4 border-t border-zinc-200">
+              <p>Thank you for choosing <strong class="text-black">YAQOUT PERFUMES</strong>.</p>
+              <p class="text-[10px] mt-0.5">Authentic French & Oriental Fragrances</p>
+            </div>
+
+          </div>
+        </template>
+
+      </div>
+
+      <!-- Copy Formatted Text Preview Box (WhatsApp / SMS Format) -->
+      <div class="bg-zinc-900/90 p-4 rounded-2xl border border-zinc-800 space-y-2 no-print">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-gold-400 uppercase tracking-wider flex items-center space-x-1.5">
+            <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+            <span>Customer Direct Message (Section 10 Format)</span>
+          </span>
+          <button @click="copyReceiptText()" class="text-xs text-zinc-400 hover:text-white underline">Copy</button>
+        </div>
+        <pre class="text-xs text-zinc-300 font-mono bg-zinc-950 p-3 rounded-xl overflow-x-auto whitespace-pre-wrap border border-zinc-800/80" x-text="receiptRawText"></pre>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ==========================================
+       MODAL 2: EDIT ORDER
+       ========================================== -->
+  <div x-cloak
+       x-show="isEditModalOpen" 
+       style="display: none;"
+       x-transition.opacity 
+       class="fixed inset-0 z-50 overflow-y-auto modal-backdrop flex items-center justify-center p-4">
+    
+    <div @click.away="isEditModalOpen = false" 
+         class="bg-cardNoir text-zinc-100 rounded-3xl border border-zinc-700 shadow-2xl max-w-3xl w-full p-6 sm:p-8 space-y-6 animate-fade-in max-h-[90vh] overflow-y-auto">
+      
+      <div class="flex items-center justify-between border-b border-zinc-800 pb-4">
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-xl bg-gold-500/10 text-gold-400 flex items-center justify-center">
+            <i data-lucide="edit-3" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-cinzel font-bold text-white text-lg">Edit Order #<span x-text="editOrder.order_id"></span></h3>
+            <p class="text-xs text-zinc-400">Update customer details, items, deposit, and recalculate financials.</p>
+          </div>
+        </div>
+        <button @click="isEditModalOpen = false" class="p-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <!-- Customer Name -->
+        <div class="space-y-1">
+          <label class="text-xs font-semibold text-zinc-300">Customer Name *</label>
+          <input type="text" x-model="editOrder.customer_name" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-white text-sm focus:outline-none focus:border-gold-500">
+        </div>
+
+        <!-- Phone -->
+        <div class="space-y-1">
+          <label class="text-xs font-semibold text-zinc-300">Phone</label>
+          <input type="text" x-model="editOrder.customer_phone" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-white text-sm focus:outline-none focus:border-gold-500">
+        </div>
+
+        <!-- Delivery Date -->
+        <div class="space-y-1">
+          <label class="text-xs font-semibold text-zinc-300">Delivery Date *</label>
+          <input type="date" x-model="editOrder.delivery_date" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-white text-sm focus:outline-none focus:border-gold-500">
+        </div>
+
+        <!-- Payment Method -->
+        <div class="space-y-1">
+          <label class="text-xs font-semibold text-zinc-300">Payment Method *</label>
+          <select x-model="editOrder.payment_method" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-white text-sm focus:outline-none focus:border-gold-500">
+            <option value="Cash on Delivery">Cash on Delivery</option>
+            <option value="Instapay">Instapay</option>
+            <option value="Vodafone Cash">Vodafone Cash</option>
+          </select>
+        </div>
+
+        <!-- Status -->
+        <div class="space-y-1">
+          <label class="text-xs font-semibold text-zinc-300">Order Status *</label>
+          <select x-model="editOrder.status" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-white text-sm focus:outline-none focus:border-gold-500">
+            <option value="Pending">Pending</option>
+            <option value="Confirmed">Confirmed</option>
+            <option value="Out for Delivery">Out for Delivery</option>
+            <option value="Delivered">Delivered</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+        </div>
+
+        <!-- Notes -->
+        <div class="space-y-1">
+          <label class="text-xs font-semibold text-zinc-300">Notes</label>
+          <input type="text" x-model="editOrder.notes" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-white text-sm focus:outline-none focus:border-gold-500">
+        </div>
+      </div>
+
+      <!-- Edit Items List -->
+      <div class="space-y-3 pt-2 border-t border-zinc-800">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-semibold text-zinc-300 uppercase tracking-wider">Order Items</label>
+          <!-- Quick Add from Catalog -->
+          <div class="flex items-center space-x-2">
+            <select @change="if($event.target.value) { addEditProduct(products.find(p=>p.id==$event.target.value)); $event.target.value=''; }" class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-700 text-xs text-gold-400">
+              <option value="">+ Add Perfume to Order...</option>
+              <template x-for="p in products" :key="p.id">
+                <option :value="p.id" x-text="`${p.product_name} (${formatCurrency(p.price)})`"></option>
+              </template>
+            </select>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <template x-for="(itm, idx) in editOrder.items" :key="idx">
+            <div class="flex items-center justify-between p-3 rounded-xl bg-zinc-900 border border-zinc-800 text-sm">
+              <div class="flex-1">
+                <div class="font-medium text-white" x-text="itm.product_name_snapshot"></div>
+                <div class="text-xs text-zinc-500 font-mono" x-text="formatCurrency(itm.unit_price_snapshot) + ' each'"></div>
+              </div>
+
+              <div class="flex items-center space-x-3">
+                <div class="inline-flex items-center bg-zinc-950 border border-zinc-700 rounded-lg">
+                  <button type="button" @click="updateEditItemQty(idx, -1)" class="px-2 py-0.5 text-zinc-400 hover:text-white">−</button>
+                  <span class="w-8 text-center text-xs font-bold text-white" x-text="itm.quantity"></span>
+                  <button type="button" @click="updateEditItemQty(idx, 1)" class="px-2 py-0.5 text-zinc-400 hover:text-white">+</button>
+                </div>
+
+                <span class="font-mono font-bold text-gold-400 w-24 text-right" x-text="formatCurrency(itm.subtotal)"></span>
+
+                <button type="button" @click="removeEditItem(idx)" class="p-1 text-zinc-500 hover:text-red-400">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <!-- Edit Financials -->
+      <div class="bg-zinc-900 p-4 rounded-xl border border-zinc-800 space-y-3 font-mono">
+        <div class="flex items-center justify-between text-sm">
+          <span class="font-sans text-zinc-300">Updated Total:</span>
+          <span class="font-bold text-white text-base" x-text="formatCurrency(editOrderTotal)"></span>
+        </div>
+
+        <div class="flex items-center justify-between text-sm">
+          <span class="font-sans text-zinc-300">Deposit Paid:</span>
+          <div class="flex items-center space-x-2">
+            <input type="number" min="0" :max="editOrderTotal" x-model.number="editOrder.deposit" @input="validateDeposit('editOrder')" class="w-28 px-2 py-1 rounded bg-zinc-950 border border-zinc-700 text-emerald-400 font-bold text-right text-sm">
+            <span class="text-xs text-zinc-500">EGP</span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-base font-bold pt-2 border-t border-zinc-800">
+          <span class="font-sans text-zinc-200">Updated Remaining:</span>
+          <span class="text-amber-400 text-lg" x-text="formatCurrency(editOrderRemaining)"></span>
+        </div>
+      </div>
+
+      <!-- Edit Modal Actions -->
+      <div class="flex items-center justify-end space-x-3 pt-4 border-t border-zinc-800">
+        <button @click="isEditModalOpen = false" class="px-4 py-2 rounded-xl text-xs font-semibold text-zinc-400 hover:text-white">Cancel</button>
+        <button @click="submitEditOrder()" class="gold-btn px-6 py-2.5 rounded-xl text-sm font-semibold">Save Changes</button>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ==========================================
+       MODAL 3: PRODUCT ADD / EDIT MODAL
+       ========================================== -->
+  <div x-cloak
+       x-show="isProductModalOpen" 
+       style="display: none;"
+       x-transition.opacity 
+       class="fixed inset-0 z-50 overflow-y-auto modal-backdrop flex items-center justify-center p-4">
+    
+    <div @click.away="isProductModalOpen = false" 
+         class="bg-cardNoir text-zinc-100 rounded-3xl border border-zinc-700 shadow-2xl max-w-md w-full p-6 space-y-5 animate-fade-in">
+      
+      <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+        <h3 class="font-cinzel font-bold text-white text-base" x-text="productForm.id ? 'Edit Perfume' : 'Add New Perfume'"></h3>
+        <button @click="isProductModalOpen = false" class="p-1 rounded bg-zinc-800 text-zinc-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-sm">
+        <div class="space-y-1">
+          <label class="text-xs font-semibold text-zinc-300">Perfume Name (English / Arabic) *</label>
+          <input type="text" x-model="productForm.product_name" placeholder="e.g. Yaqout Rose Perfume | عطر ياقوت روز" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-white text-sm focus:outline-none focus:border-gold-500">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label class="text-xs font-semibold text-zinc-300">Price (EGP) *</label>
+            <input type="number" min="0" x-model.number="productForm.price" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-gold-400 font-mono font-bold text-sm focus:outline-none focus:border-gold-500">
+          </div>
+
+          <div class="space-y-1">
+            <label class="text-xs font-semibold text-zinc-300">Stock Quantity</label>
+            <input type="number" min="0" x-model.number="productForm.stock" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-white font-mono text-sm focus:outline-none focus:border-gold-500">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label class="text-xs font-semibold text-zinc-300">Category</label>
+            <select x-model="productForm.category" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-white text-sm focus:outline-none focus:border-gold-500">
+              <option value="Floral">Floral</option>
+              <option value="Oriental & Woody">Oriental & Woody</option>
+              <option value="Amber & Warm">Amber & Warm</option>
+              <option value="Floral Musk">Floral Musk</option>
+              <option value="Luxury Floral">Luxury Floral</option>
+              <option value="Fresh Floral">Fresh Floral</option>
+              <option value="Leathery Warm">Leathery Warm</option>
+              <option value="Pure Musk">Pure Musk</option>
+              <option value="Woody">Woody</option>
+              <option value="Gourmand">Gourmand</option>
+            </select>
+          </div>
+
+          <div class="space-y-1">
+            <label class="text-xs font-semibold text-zinc-300">Emoji / Icon</label>
+            <input type="text" x-model="productForm.image" placeholder="🌹 / 🪵 / ✨" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-white text-center text-sm focus:outline-none focus:border-gold-500">
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end space-x-2 pt-3 border-t border-zinc-800">
+        <button @click="isProductModalOpen = false" class="px-4 py-2 rounded-xl text-xs text-zinc-400 hover:text-white">Cancel</button>
+        <button @click="saveProduct()" class="gold-btn px-5 py-2 rounded-xl text-xs font-bold">Save Perfume</button>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ==========================================
+       MODAL 4: DELETE CONFIRMATION
+       ========================================== -->
+  <div x-cloak
+       x-show="isDeleteModalOpen" 
+       style="display: none;"
+       x-transition.opacity 
+       class="fixed inset-0 z-50 overflow-y-auto modal-backdrop flex items-center justify-center p-4">
+    
+    <div @click.away="isDeleteModalOpen = false" 
+         class="bg-cardNoir text-zinc-100 rounded-3xl border border-red-500/40 shadow-2xl max-w-sm w-full p-6 space-y-4 animate-fade-in text-center">
+      
+      <div class="w-12 h-12 rounded-full bg-red-500/10 text-red-400 mx-auto flex items-center justify-center border border-red-500/20">
+        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+      </div>
+
+      <div class="space-y-1">
+        <h3 class="font-cinzel font-bold text-white text-base">Delete Order Confirmation</h3>
+        <p class="text-xs text-zinc-400">
+          Are you sure you want to permanently delete Order #<span class="text-gold-400 font-mono font-bold" x-text="orderToDelete ? orderToDelete.order_id : ''"></span>?
+        </p>
+      </div>
+
+      <div class="flex items-center justify-center space-x-3 pt-2">
+        <button @click="isDeleteModalOpen = false" class="px-4 py-2 rounded-xl text-xs font-semibold text-zinc-400 hover:text-white bg-zinc-800">Cancel</button>
+        <button @click="executeDeleteOrder()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-red-600 hover:bg-red-500 shadow-md">Yes, Delete</button>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ==========================================
+       TOAST NOTIFICATIONS CONTAINER
+       ========================================== -->
+  <div class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none max-w-sm w-full">
+    <template x-for="t in toasts" :key="t.id">
+      <div class="pointer-events-auto p-4 rounded-2xl shadow-2xl border flex items-center justify-between space-x-3 transition transform animate-fade-in"
+           :class="t.type === 'error' ? 'bg-red-950/90 text-red-200 border-red-800' : 'bg-zinc-900/95 text-zinc-100 border-gold-500/40'">
+        <div class="flex items-center space-x-2 text-xs">
+          <i :data-lucide="t.type === 'error' ? 'alert-circle' : 'check-circle'" class="w-4 h-4" :class="t.type === 'error' ? 'text-red-400' : 'text-gold-400'"></i>
+          <span x-text="t.message"></span>
+        </div>
+        <button @click="removeToast(t.id)" class="text-zinc-500 hover:text-white">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </template>
+  </div>
+
+
+  <script>
+    // Initialize lucide icons cleanly on DOM ready and tab changes
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,211 @@
+/* 
+   YAQOUT PERFUMES - Order Management System
+   Luxury Styling & Print Stylesheet
+*/
+
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800;900&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap');
+
+:root {
+  --font-serif: 'Cinzel', 'Playfair Display', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-arabic: 'Tajawal', 'Cairo', sans-serif;
+  
+  --gold-primary: #d4af37;
+  --gold-light: #f3e5ab;
+  --gold-dark: #997a15;
+  --gold-champagne: #c5a880;
+  
+  --bg-noir: #09090b;
+  --bg-card: #121215;
+  --bg-card-hover: #18181c;
+  --border-subtle: rgba(212, 175, 55, 0.15);
+  --border-gold: rgba(212, 175, 55, 0.35);
+}
+
+/* Hide uninitialized Alpine elements */
+[x-cloak] {
+  display: none !important;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-noir);
+  color: #f4f4f5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-cinzel {
+  font-family: var(--font-serif);
+}
+
+.font-arabic {
+  font-family: var(--font-arabic);
+}
+
+/* Luxury Gold Gradients */
+.gold-gradient-text {
+  background: linear-gradient(135deg, #fceecb 0%, #d4af37 50%, #aa8010 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.gold-gradient-border {
+  border-image: linear-gradient(135deg, #d4af37, #aa8010, #3a3a3c) 1;
+}
+
+.gold-badge {
+  background: rgba(212, 175, 55, 0.1);
+  color: #e6ca65;
+  border: 1px solid rgba(212, 175, 55, 0.25);
+}
+
+.gold-btn {
+  background: linear-gradient(135deg, #d4af37 0%, #b89020 100%);
+  color: #000;
+  font-weight: 600;
+  box-shadow: 0 4px 15px rgba(212, 175, 55, 0.25);
+  transition: all 0.2s ease-in-out;
+}
+
+.gold-btn:hover {
+  background: linear-gradient(135deg, #e4c352 0%, #c99f2b 100%);
+  box-shadow: 0 6px 20px rgba(212, 175, 55, 0.4);
+  transform: translateY(-1px);
+}
+
+.gold-btn:active {
+  transform: translateY(0);
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #09090b;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #d4af37;
+}
+
+/* Status Badges */
+.badge-pending {
+  background-color: rgba(234, 179, 8, 0.15);
+  color: #facc15;
+  border: 1px solid rgba(234, 179, 8, 0.3);
+}
+
+.badge-confirmed {
+  background-color: rgba(59, 130, 246, 0.15);
+  color: #60a5fa;
+  border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.badge-out-for-delivery {
+  background-color: rgba(168, 85, 247, 0.15);
+  color: #c084fc;
+  border: 1px solid rgba(168, 85, 247, 0.3);
+}
+
+.badge-delivered {
+  background-color: rgba(34, 197, 94, 0.15);
+  color: #4ade80;
+  border: 1px solid rgba(34, 197, 94, 0.3);
+}
+
+.badge-cancelled {
+  background-color: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+/* Modal backdrop blur */
+.modal-backdrop {
+  backdrop-filter: blur(8px);
+  background-color: rgba(0, 0, 0, 0.82);
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* ==================================================
+   PRINT STYLESHEET (High-end Luxury Perfume Receipt)
+   ================================================== */
+@media print {
+  body {
+    background-color: #ffffff !important;
+    color: #111111 !important;
+    font-size: 12pt;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Hide everything except printable receipt */
+  #app-header,
+  #app-sidebar,
+  #app-tabs,
+  #app-main-content,
+  .no-print,
+  button,
+  .modal-actions {
+    display: none !important;
+  }
+
+  #printable-receipt-container {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: 650px !important;
+    margin: 0 auto !important;
+    padding: 24px !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  #printable-receipt-card {
+    border: 1px solid #e5e5e5 !important;
+    padding: 30px !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+
+  .print-text-dark {
+    color: #000000 !important;
+  }
+
+  .print-text-muted {
+    color: #555555 !important;
+  }
+
+  .print-border {
+    border-color: #e5e5e5 !important;
+  }
+
+  .print-bg-light {
+    background-color: #f9f9f9 !important;
+  }
+
+  @page {
+    margin: 1.5cm;
+    size: A4 portrait;
+  }
+}
